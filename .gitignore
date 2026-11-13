@@ -183,3 +183,4 @@ data/papers/
 data/extracted_text/
 data/cleaned_text/
 data/chunks/
+data/embeddings/
