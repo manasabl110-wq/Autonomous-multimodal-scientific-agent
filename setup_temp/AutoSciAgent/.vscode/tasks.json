@@ -1,0 +1,43 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Install requirements",
+      "type": "shell",
+      "command": "${command:python.interpreterPath} -m pip install -r requirements.txt",
+      "problemMatcher": []
+    },
+    {
+      "label": "Build sandbox image",
+      "type": "shell",
+      "command": "${command:python.interpreterPath} scripts/build_sandbox_image.py",
+      "problemMatcher": []
+    },
+    {
+      "label": "Run unit tests",
+      "type": "shell",
+      "command": "${command:python.interpreterPath} -m pytest -v",
+      "group": { "kind": "test", "isDefault": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "Run offline demo",
+      "type": "shell",
+      "command": "${command:python.interpreterPath} scripts/run_member3_demo.py --offline",
+      "problemMatcher": []
+    },
+    {
+      "label": "Sandbox security probes",
+      "type": "shell",
+      "command": "${command:python.interpreterPath} scripts/test_sandbox_security.py",
+      "problemMatcher": []
+    },
+    {
+      "label": "Start Streamlit dashboard",
+      "type": "shell",
+      "command": "${command:python.interpreterPath} -m streamlit run autosci/dashboard/app.py",
+      "isBackground": true,
+      "problemMatcher": []
+    }
+  ]
+}

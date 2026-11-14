@@ -1,0 +1,28 @@
+# --- Configuration ---
+python-dotenv>=1.0
+
+# --- LLM / agents ---
+langchain>=0.3
+langchain-core>=0.3
+langchain-google-genai>=2.0
+langgraph>=0.2
+pydantic>=2.7
+
+# --- Literature (Member 1) ---
+arxiv>=2.1
+
+# --- Data science ---
+numpy>=1.26
+pandas>=2.2
+scipy>=1.13
+scikit-learn>=1.5
+
+# --- Sandbox control (Member 3) ---
+docker>=7.0
+
+# --- Dashboard (Member 4) ---
+streamlit>=1.38
+plotly>=5.24
+
+# --- Tests ---
+pytest>=8.0
