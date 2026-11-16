@@ -184,3 +184,4 @@ data/extracted_text/
 data/cleaned_text/
 data/chunks/
 data/embeddings/
+data/chroma_db/
