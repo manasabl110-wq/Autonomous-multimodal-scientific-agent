@@ -1,29 +1,28 @@
 import os
-import time
 import chromadb
 
 from dotenv import load_dotenv
 from sentence_transformers import SentenceTransformer
-from google import genai
+from groq import Groq
 
 
 # =====================================
-# 1. LOAD GEMINI API KEY
+# 1. LOAD ENVIRONMENT VARIABLES
 # =====================================
 
 load_dotenv()
 
-API_KEY = os.getenv("GEMINI_API_KEY")
+GROQ_API_KEY = os.getenv("GROQ_API_KEY")
 
-if not API_KEY:
-    raise ValueError("Gemini API key not found in .env file!")
+if not GROQ_API_KEY:
+    raise ValueError("Groq API key not found in .env file!")
 
 
 # =====================================
-# 2. INITIALIZE GEMINI
+# 2. INITIALIZE GROQ
 # =====================================
 
-client = genai.Client(api_key=API_KEY)
+client = Groq(api_key=GROQ_API_KEY)
 
 
 # =====================================
@@ -49,7 +48,7 @@ collection = db_client.get_collection(
 
 
 # =====================================
-# 5. RETRIEVE RELEVANT CONTEXT
+# 5. RETRIEVE RELEVANT DOCUMENTS
 # =====================================
 
 def retrieve_context(question):
@@ -62,33 +61,36 @@ def retrieve_context(question):
     )
 
     documents = results["documents"][0]
+    metadatas = results["metadatas"][0]
 
-    context = "\n\n".join(documents)
-
-    return context
+    return documents, metadatas
 
 
 # =====================================
-# 6. GENERATE ANSWER USING GEMINI
+# 6. GENERATE ANSWER USING GROQ
 # =====================================
 
 def generate_answer(question):
 
     print("\nRetrieving relevant research papers...")
 
-    context = retrieve_context(question)
+    documents, metadatas = retrieve_context(question)
 
-    if not context.strip():
-        print("No relevant research context found.")
+    if not documents:
+        print("No relevant research papers found.")
         return
+
+    context = "\n\n".join(documents)
+
+    print("\nRetrieved", len(documents), "research chunks.")
 
     prompt = f"""
 You are an intelligent scientific research assistant.
 
-Answer the question using the research context provided below.
+Answer the question using only the research context below.
 
-If the answer is not available in the context,
-clearly mention that sufficient information is not available.
+If sufficient information is unavailable,
+clearly mention that.
 
 RESEARCH CONTEXT:
 
@@ -98,59 +100,49 @@ USER QUESTION:
 
 {question}
 
-Provide a clear and informative answer.
+Provide a clear, accurate and informative answer.
 """
 
-    print("Generating answer using Gemini...")
+    print("\nGenerating answer using Groq AI...")
 
-    for attempt in range(3):
+    try:
 
-        try:
+        response = client.chat.completions.create(
 
-            interaction = client.interactions.create(
-                model="gemini-3.8-flash",
-                input=prompt
-            )
+            model="openai/gpt-oss-120b",
 
-            print("\n========== RAG ANSWER ==========")
+            messages=[
+                {
+                    "role": "system",
+                    "content": "You are a scientific research assistant."
+                },
+                {
+                    "role": "user",
+                    "content": prompt
+                }
+            ],
 
-            print(interaction.output_text)
+            temperature=0.3,
+            max_tokens=1024
+        )
 
-            return
+        answer = response.choices[0].message.content
 
-        except Exception as error:
+        print("\n========== RAG ANSWER ==========")
 
-            error_message = str(error)
+        print(answer)
 
-            # Handle temporary server overload
-            if "503" in error_message and attempt < 2:
+        print("\n========== SOURCE PAPERS ==========")
 
-                wait_time = 10 * (attempt + 1)
+        for index, metadata in enumerate(metadatas):
 
-                print(
-                    f"Gemini is busy. Retrying in {wait_time} seconds..."
-                )
+            paper_id = metadata.get("paper_id", "Unknown")
 
-                time.sleep(wait_time)
+            print(f"Result {index + 1}: {paper_id}")
 
-            # Handle API quota exhaustion
-            elif "429" in error_message:
+    except Exception as error:
 
-                print("\nGemini API daily quota exceeded.")
-
-                print("\n========== RETRIEVED RESEARCH CONTEXT ==========")
-
-                print(context)
-
-                print("\nAnswer displayed using retrieved research passages.")
-
-                return
-
-            else:
-
-                print("\nGemini API Error:", error_message)
-
-                return
+        print("\nGroq API Error:", error)
 
 
 # =====================================
