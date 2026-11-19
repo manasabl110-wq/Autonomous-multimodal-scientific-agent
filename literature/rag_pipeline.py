@@ -105,6 +105,7 @@ Provide a clear, accurate and informative answer.
 
     print("\nGenerating answer using Groq AI...")
 
+
     try:
 
         response = client.chat.completions.create(
