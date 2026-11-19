@@ -1,76 +1,102 @@
 import chromadb
 from sentence_transformers import SentenceTransformer
 
-# Database configuration
-DB_DIR = "data/chroma_db"
-COLLECTION_NAME = "research_papers"
 
-# Load embedding model
+# =====================================
+# 1. LOAD EMBEDDING MODEL
+# =====================================
+
 print("Loading embedding model...")
+
 model = SentenceTransformer("all-MiniLM-L6-v2")
 
-# Connect to ChromaDB
-client = chromadb.PersistentClient(path=DB_DIR)
+
+# =====================================
+# 2. CONNECT TO CHROMADB
+# =====================================
+
+client = chromadb.PersistentClient(
+    path="data/chroma_db"
+)
 
 collection = client.get_collection(
-    name=COLLECTION_NAME
+    name="research_papers"
 )
 
 
+# =====================================
+# 3. SEMANTIC SEARCH FUNCTION
+# =====================================
+
 def search_research_papers(query, top_k=5):
 
-    print("\nSearching research papers...")
-    print("Question:", query)
+    print("\nSearching relevant research papers...")
 
-    # Convert question into embedding
     query_embedding = model.encode(query).tolist()
 
-    # Search ChromaDB
     results = collection.query(
         query_embeddings=[query_embedding],
-        n_results=top_k
+        n_results=top_k,
+        include=["documents", "metadatas", "distances"]
     )
+
+    documents = results["documents"][0]
+    metadatas = results["metadatas"][0]
+    distances = results["distances"][0]
 
     print("\n========== SEARCH RESULTS ==========")
 
-    for i in range(len(results["ids"][0])):
+    for i, document in enumerate(documents):
 
-        print("\nResult:", i + 1)
+        metadata = metadatas[i]
 
-        print("Chunk ID:", results["ids"][0][i])
+        print(f"\nResult {i + 1}")
 
-        print(
-            "Paper ID:",
-            results["metadatas"][0][i]["paper_id"]
-        )
+        print("Paper ID:", metadata.get("paper_id", "Unknown"))
 
-        print(
-            "Similarity distance:",
-            results["distances"][0][i]
-        )
+        print("Distance Score:", round(distances[i], 4))
 
-        print("\nRelevant Text:")
-        print(results["documents"][0][i][:700])
+        print("\nResearch Content:")
 
-        print("-----------------------------------")
+        print(document[:1000])
 
+        print("\n" + "-" * 60)
+
+    return results
+
+
+# =====================================
+# 4. MAIN PROGRAM
+# =====================================
 
 if __name__ == "__main__":
 
-    print("\n===== SCIENTIFIC RESEARCH SEARCH =====")
+    print("\n================================")
+    print("   SCIENTIFIC SEMANTIC SEARCH")
+    print("================================")
 
     while True:
 
-        question = input(
-            "\nEnter your research question (or type exit): "
+        query = input(
+            "\nEnter research query (or type exit): "
         )
 
-        if question.lower() == "exit":
-            print("Search completed!")
+        if query.lower().strip() == "exit":
+
+            print("Search system closed.")
+
             break
 
-        if not question.strip():
-            print("Please enter a question.")
+        if not query.strip():
+
+            print("Please enter a valid query.")
+
             continue
 
-        search_research_papers(question)
+        try:
+
+            search_research_papers(query)
+
+        except Exception as error:
+
+            print("Error:", error)
