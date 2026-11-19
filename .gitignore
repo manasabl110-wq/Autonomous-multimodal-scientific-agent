@@ -185,3 +185,5 @@ data/cleaned_text/
 data/chunks/
 data/embeddings/
 data/chroma_db/
+.env
+data/chroma_db/
