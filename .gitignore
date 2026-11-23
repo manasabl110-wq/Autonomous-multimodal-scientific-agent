@@ -187,3 +187,4 @@ data/embeddings/
 data/chroma_db/
 .env
 data/chroma_db/
+data/research_exports/

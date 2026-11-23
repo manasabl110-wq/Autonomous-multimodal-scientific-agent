@@ -1,104 +1,67 @@
 import os
 import json
-from datetime import datetime
 
-import chromadb
-from sentence_transformers import SentenceTransformer
+from datetime import datetime, timezone
 
+from literature.research_interface import get_research_evidence
 
-# =====================================
-# 1. LOAD EMBEDDING MODEL
-# =====================================
-
-print("Loading embedding model...")
-
-model = SentenceTransformer("all-MiniLM-L6-v2")
+from literature.research_validation import validate_evidence
 
 
-# =====================================
-# 2. CONNECT TO CHROMADB
-# =====================================
+OUTPUT_DIR = "data/research_exports"
 
-client = chromadb.PersistentClient(
-    path="data/chroma_db"
-)
-
-collection = client.get_collection(
-    name="research_papers"
-)
-
-
-# =====================================
-# 3. RETRIEVE RESEARCH EVIDENCE
-# =====================================
 
 def retrieve_research(query, top_k=5):
 
-    print("\nRetrieving research evidence...")
-
-    query_embedding = model.encode(query).tolist()
-
-    results = collection.query(
-        query_embeddings=[query_embedding],
-        n_results=top_k,
-        include=[
-            "documents",
-            "metadatas",
-            "distances"
-        ]
+    response = get_research_evidence(
+        query,
+        top_k
     )
 
-    evidence = []
+    return response["research_evidence"]
 
-    documents = results["documents"][0]
-    metadatas = results["metadatas"][0]
-    distances = results["distances"][0]
-    ids = results["ids"][0]
-
-    for i in range(len(documents)):
-
-        metadata = metadatas[i] or {}
-
-        record = {
-            "result_number": i + 1,
-            "chunk_id": ids[i],
-            "paper_id": metadata.get("paper_id", "Unknown"),
-            "source_file": metadata.get("source_file", "Unknown"),
-            "chunk_number": metadata.get("chunk_number", "Unknown"),
-            "distance_score": distances[i],
-            "research_content": documents[i]
-        }
-
-        evidence.append(record)
-
-    return evidence
-
-
-# =====================================
-# 4. SAVE RESEARCH EVIDENCE AS JSON
-# =====================================
 
 def export_research(query, evidence):
 
-    output_folder = "data/research_exports"
+    validation = validate_evidence(evidence)
 
-    os.makedirs(output_folder, exist_ok=True)
+    if not validation["valid"]:
 
-    export_data = {
-        "research_query": query,
-        "total_results": len(evidence),
-        "generated_at": datetime.now().isoformat(),
-        "research_evidence": evidence
-    }
+        raise ValueError(
+            "Invalid research evidence. Export cancelled."
+        )
 
-    filename = "research_evidence.json"
-
-    filepath = os.path.join(
-        output_folder,
-        filename
+    os.makedirs(
+        OUTPUT_DIR,
+        exist_ok=True
     )
 
-    with open(filepath, "w", encoding="utf-8") as file:
+    export_data = {
+
+        "research_query": query,
+
+        "total_results": len(evidence),
+
+        "generated_at": datetime.now(
+            timezone.utc
+        ).isoformat(),
+
+        "validation": validation,
+
+        "research_evidence": evidence
+
+    }
+
+    filepath = os.path.join(
+        OUTPUT_DIR,
+        "research_evidence.json"
+    )
+
+    with open(
+        filepath,
+        "w",
+        encoding="utf-8"
+    ) as file:
 
         json.dump(
             export_data,
@@ -111,15 +74,15 @@ def export_research(query, evidence):
 
     print("File location:", filepath)
 
+    return filepath
 
-# =====================================
-# 5. MAIN PROGRAM
-# =====================================
 
 if __name__ == "__main__":
 
     print("\n================================")
+
     print("   RESEARCH EVIDENCE EXPORT")
+
     print("================================")
 
     while True:
@@ -128,7 +91,7 @@ if __name__ == "__main__":
             "\nEnter research question (or exit): "
         )
 
-        if query.lower().strip() == "exit":
+        if query.strip().lower() == "exit":
 
             print("Export system closed.")
 
@@ -144,9 +107,15 @@ if __name__ == "__main__":
 
             evidence = retrieve_research(query)
 
-            export_research(query, evidence)
+            export_research(
+                query,
+                evidence
+            )
 
-            print("\nTotal research chunks:", len(evidence))
+            print(
+                "\nTotal research chunks:",
+                len(evidence)
+            )
 
         except Exception as error:
 
