@@ -7,7 +7,7 @@ EMBEDDING_DIR = "data/embeddings"
 
 DB_DIR = "data/chroma_db"
 
-COLLECTION_NAME = "research_papers"
+COLLECTION_NAME = "research_papers_cosine"
 
 
 def store_embeddings():
@@ -25,8 +25,9 @@ def store_embeddings():
     )
 
     collection = client.get_or_create_collection(
-        name=COLLECTION_NAME
-    )
+    name=COLLECTION_NAME,
+    metadata={"hnsw:space": "cosine"}
+)
 
     files = [
         f for f in os.listdir(EMBEDDING_DIR)

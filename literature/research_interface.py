@@ -10,12 +10,13 @@ print("Loading research embedding model...")
 model = SentenceTransformer("all-MiniLM-L6-v2")
 
 
+
 client = chromadb.PersistentClient(
     path="data/chroma_db"
 )
 
 collection = client.get_collection(
-    name="research_papers"
+    name="research_papers_cosine"
 )
 
 
