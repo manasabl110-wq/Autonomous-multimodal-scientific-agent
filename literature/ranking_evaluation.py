@@ -1,9 +1,20 @@
 """
-Evaluate different paper-level ranking strategies.
+Evaluate different paper-level ranking strategies using Accuracy and MRR.
 """
 
 from literature.paper_ranker import group_papers, rank_papers
 from literature.research_interface import get_research_evidence
+
+
+def calculate_reciprocal_rank(ranked_papers, relevant_papers):
+    """Calculate reciprocal rank of the first relevant paper."""
+
+    for rank, paper in enumerate(ranked_papers, start=1):
+
+        if paper["paper_id"] in relevant_papers:
+            return 1 / rank
+
+    return 0.0
 
 
 def evaluate_ranking_strategies(evaluation_dataset, top_k=15):
@@ -14,6 +25,7 @@ def evaluate_ranking_strategies(evaluation_dataset, top_k=15):
         strategy: {
             "correct": 0,
             "total": 0,
+            "reciprocal_rank_sum": 0.0,
             "details": []
         }
         for strategy in strategies
@@ -38,7 +50,12 @@ def evaluate_ranking_strategies(evaluation_dataset, top_k=15):
 
             is_correct = predicted_paper in relevant_papers
 
+            reciprocal_rank = calculate_reciprocal_rank(
+                ranked, relevant_papers
+            )
+
             results[strategy]["total"] += 1
+            results[strategy]["reciprocal_rank_sum"] += reciprocal_rank
 
             if is_correct:
                 results[strategy]["correct"] += 1
@@ -47,7 +64,8 @@ def evaluate_ranking_strategies(evaluation_dataset, top_k=15):
                 "query": query,
                 "predicted_paper": predicted_paper,
                 "relevant_papers": relevant_papers,
-                "correct": is_correct
+                "correct": is_correct,
+                "reciprocal_rank": reciprocal_rank
             })
 
     for strategy in strategies:
@@ -57,6 +75,11 @@ def evaluate_ranking_strategies(evaluation_dataset, top_k=15):
 
         results[strategy]["accuracy"] = (
             correct / total if total else 0
+        )
+
+        results[strategy]["mrr"] = (
+            results[strategy]["reciprocal_rank_sum"] / total
+            if total else 0
         )
 
     return results
