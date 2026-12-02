@@ -119,8 +119,22 @@ class CandidateHypothesis(AgentSchema):
     def require_testable_statement(self) -> "CandidateHypothesis":
         if len(self.statement.strip()) < 12:
             raise ValueError("Hypothesis statement must be specific and testable.")
-        if not self.falsification_criteria.strip():
-            raise ValueError("Falsification criteria are required.")
+        for field_name, value in (
+            ("expected_outcome", self.expected_outcome),
+            ("proposed_dataset", self.proposed_dataset),
+            ("baseline_methodology", self.baseline_methodology),
+            ("experimental_methodology", self.experimental_methodology),
+            ("falsification_criteria", self.falsification_criteria),
+        ):
+            if not value.strip():
+                raise ValueError(f"{field_name} must not be blank.")
+        for field_name, values in (
+            ("independent_variables", self.independent_variables),
+            ("dependent_variables", self.dependent_variables),
+            ("evaluation_metrics", self.evaluation_metrics),
+        ):
+            if any(not value.strip() for value in values):
+                raise ValueError(f"{field_name} entries must not be blank.")
         return self
 
     def to_shared_hypothesis(self) -> Hypothesis:

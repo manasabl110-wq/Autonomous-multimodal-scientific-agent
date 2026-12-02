@@ -8,6 +8,13 @@ or missing_information when details are not reported. Return only JSON matching
 the requested schema. An arXiv preprint is not automatically peer reviewed."""
 
 PAPER_REVIEW_PROMPT = """Review this research topic and supplied paper records.
+The background context below is for research continuity only. It is not evidence:
+do not use it to support claims, supply citations, or derive paper_id/source_id
+values. All findings and supporting passages must be grounded in the current
+supplied paper records. If no background context is available, treat it as absent.
+
+Background context (continuity only): {background_context}
+
 For each supplied paper, return a PaperAnalysis with objectives, questions,
 methods, models/algorithms, datasets, findings, reported_limitations,
 inferred_limitations, future_directions, and missing_information. Each evidence
@@ -33,7 +40,10 @@ the topic below. Include complete experimental details: gap, rationale,
 supporting evidence and passages, independent/dependent/control variables,
 expected outcome, proposed dataset, baseline and experimental methods, metrics,
 confounders, falsification criteria, confidence and an explanation of evidence
-strength. Evidence references must exactly match paper IDs in the review.
+strength. Each rationale must explicitly explain how its hypothesis addresses
+the description of its referenced research gap, connecting the gap, proposed
+hypothesis, and supporting evidence. Evidence references must exactly match
+paper IDs in the review.
 
 Review (JSON): {review}
 

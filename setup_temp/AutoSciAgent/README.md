@@ -3,13 +3,13 @@
 AutoSciAgent automates the research loop: **topic → papers → literature summary → hypotheses →
 generated test code → validation → Docker sandbox execution → statistical evaluation → report → dashboard.**
 
-The repository includes Member 2's evidence-grounded literature-to-hypothesis workflow and
-Member 3's code generation and execution module. Member 1's retrieval/RAG and Member 4's
-evaluation remain separate team responsibilities.
+The repository includes Member 1's literature retrieval and processing components, Member 2's
+evidence-grounded literature-to-hypothesis workflow, and Member 3's code generation and
+execution module. Member 4's evaluation remains a separate team responsibility.
 
 | Member | Area | Package |
 |---|---|---|
-| 1 | Literature Review and RAG | `autosci/literature/` (placeholder) |
+| 1 | Literature Retrieval and RAG | `autosci/literature/` |
 | 2 | AI Agents and Hypothesis Generation | `autosci/agents/` (implemented) |
 | **3** | **Code Generation and Execution** | **`autosci/code_execution/` (implemented)** |
 | 4 | Evaluation, Dashboard and Integration | `autosci/evaluation/`, `autosci/dashboard/` (starter page) |
@@ -21,6 +21,7 @@ evaluation remain separate team responsibilities.
 ```
 AutoSciAgent/
 ├── autosci/
+│   ├── literature/                  # Member 1 retrieval, chunking, vectors, interface
 │   ├── config.py                  # settings read from .env
 │   ├── models.py                  # shared data classes (the team "contract")
 │   ├── logger.py
@@ -32,7 +33,6 @@ AutoSciAgent/
 │   │   ├── experiment_runner.py   #   generate → validate → run → self-repair loop
 │   │   └── error_handling.py      #   exceptions, error classification, LLM feedback
 │   ├── agents/                       # Member 2 review, hypothesis, graph workflow
-│   ├── literature/                  # Member 1 retrieval/RAG
 │   ├── evaluation/                  # Member 4
 │   └── dashboard/app.py           # Streamlit page to try Member 3's pipeline
 ├── sandbox/
@@ -157,6 +157,37 @@ By default, Gemini is initialized lazily from `GOOGLE_API_KEY`, `GEMINI_MODEL`, 
 `GEMINI_TEMPERATURE` in the existing project settings. Offline tests inject mock model
 responses. Ranking is a transparent heuristic, not scientific validation; novelty remains
 provisional, and the LLM's evidence interpretations require human review.
+
+## Member 1: literature retrieval
+
+The package provides explicit stages for arXiv search, PDF download/text extraction,
+cleaning/chunking, local embeddings, ChromaDB indexing, semantic retrieval, and evidence
+export. Importing the package does not initialize models or open a database. The embedding
+model and Chroma collection are loaded only when embedding/search/store functions are called.
+arXiv results are identified by their canonical paper IDs and retained with chunk metadata.
+
+Convert retrieved evidence for Member 2 as follows:
+
+```python
+from autosci.agents import ResearchCoordinator
+from autosci.literature import get_research_evidence, retrieval_to_research_papers
+
+evidence = get_research_evidence("research query")
+papers = retrieval_to_research_papers(evidence)
+hypotheses = ResearchCoordinator().run_research("research topic", papers)
+```
+
+The adapter groups chunks by paper and maps chunk IDs to source IDs. Retrieval distance is
+preserved as metadata only; it is not evidence that a claim is supported. Downloaded PDFs,
+embeddings, and Chroma data are stored under the application `data/` directory, which is
+ignored by Git. Scanned PDFs require OCR, which is not included.
+
+Batch processors report per-file outcomes and continue after a file-level failure.
+`generate_embeddings()` returns those per-file outcomes (rather than an aggregate
+chunk count). `download_papers()` returns downloaded paths and raises download errors;
+`generate_answer()` returns the answer and propagates retrieval/API errors; and
+`export_research()` writes a timestamped export and returns its path. No in-repository
+callers depend on the older output or error-handling behavior.
 
 Run the Member 2 offline demo and all tests from the project root:
 

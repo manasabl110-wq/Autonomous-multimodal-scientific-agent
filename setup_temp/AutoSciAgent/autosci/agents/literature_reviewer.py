@@ -13,6 +13,9 @@ from autosci.logger import get_logger
 
 logger = get_logger(__name__)
 
+MIN_SUPPORTING_PASSAGE_CHARS = 40
+MIN_SUPPORTING_PASSAGE_WORDS = 6
+
 
 class LiteratureReviewer:
     """Review supplied content only; paper retrieval remains Member 1's concern."""
@@ -21,7 +24,12 @@ class LiteratureReviewer:
         self._llm = llm
         self._settings = settings
 
-    def review(self, topic: str, papers: list[ResearchPaperInput | dict[str, Any]]) -> LiteratureReview:
+    def review(
+        self,
+        topic: str,
+        papers: list[ResearchPaperInput | dict[str, Any]],
+        background_context: str | None = None,
+    ) -> LiteratureReview:
         """Analyze a paper batch in one model call and validate citation IDs."""
         normalized = [ResearchPaperInput.model_validate(paper) for paper in papers]
         if not topic.strip():
@@ -59,9 +67,18 @@ class LiteratureReviewer:
             }
             for paper in normalized
         }
+        source_texts = {
+            paper.paper_id: {
+                chunk.source_id: chunk.text
+                for chunk in paper.text_chunks
+                if not isinstance(chunk, str) and chunk.source_id
+            }
+            for paper in normalized
+        }
         prompt = PAPER_REVIEW_PROMPT.format(
             topic=topic.strip(),
             papers=json.dumps(records, ensure_ascii=False),
+            background_context=background_context.strip() if background_context else "None",
         )
         result = invoke_json(self._llm, PAPER_REVIEW_SYSTEM, prompt, LiteratureReview)
         if result.topic.strip().casefold() != topic.strip().casefold():
@@ -81,12 +98,45 @@ class LiteratureReviewer:
             for evidence in gap.supporting_evidence:
                 if evidence.paper_id not in paper_ids:
                     raise AgentError(f"Research gap cited unknown paper ID: {evidence.paper_id}.")
+                source_id = evidence.source_id
+                if not isinstance(source_id, str) or not source_id.strip():
+                    raise AgentError(
+                        "Research gap evidence must include a non-empty source ID."
+                    )
                 known_sources = source_ids[evidence.paper_id]
-                if evidence.source_id and known_sources and evidence.source_id not in known_sources:
+                if source_id not in known_sources:
                     raise AgentError(
                         f"Research gap cited unknown source ID: {evidence.source_id}."
                     )
+                passage = _normalize_passage(evidence.supporting_passage)
+                source_text = _normalize_passage(
+                    source_texts[evidence.paper_id][source_id]
+                )
+                if not _is_meaningful_passage(passage) or passage not in source_text:
+                    raise AgentError(
+                        "Research gap supporting passage is empty or does not match "
+                        f"source {source_id}."
+                    )
         return result
+
+
+def _normalize_passage(text: str | None) -> str:
+    """Normalize whitespace only, retaining the passage's exact wording."""
+    if not isinstance(text, str):
+        return ""
+    return " ".join(text.split())
+
+
+def _is_meaningful_passage(passage: str) -> bool:
+    """Require a sentence-sized excerpt: 40 chars and at least 6 word tokens."""
+    words = [
+        word for word in passage.split()
+        if any(character.isalnum() for character in word)
+    ]
+    return (
+        len(passage) >= MIN_SUPPORTING_PASSAGE_CHARS
+        and len(words) >= MIN_SUPPORTING_PASSAGE_WORDS
+    )
 
 
 def _all_evidence(review: LiteratureReview):

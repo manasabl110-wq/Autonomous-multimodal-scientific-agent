@@ -27,6 +27,7 @@ class _WorkflowState(TypedDict, total=False):
     topic: str
     papers: list[ResearchPaperInput | dict[str, Any]]
     session_id: str
+    background_context: str | None
     status: str
     error: str
     review: LiteratureReview
@@ -91,11 +92,23 @@ class ResearchCoordinator:
         session_id: str | None = None,
     ) -> AgentFinalResponse:
         session = session_id or str(uuid4())
+        previous_session = self.memory.get(session)
+        background_context = None
+        if previous_session is not None:
+            context_parts = []
+            if previous_session.topic.strip():
+                context_parts.append(f"Previous topic: {previous_session.topic}")
+            if previous_session.literature_summary.strip():
+                context_parts.append(
+                    f"Previous literature summary: {previous_session.literature_summary}"
+                )
+            background_context = "\n".join(context_parts) or None
         state = self._graph.invoke(
             {
                 "topic": topic,
                 "papers": papers or [],
                 "session_id": session,
+                "background_context": background_context,
                 "status": "pending",
                 "error": "",
                 "candidates": [],
@@ -106,7 +119,8 @@ class ResearchCoordinator:
         )
         response: AgentFinalResponse = state["response"]
         self.last_response = response
-        self.memory.update(session, response)
+        if response.status in {"success", "insufficient_evidence"}:
+            self.memory.update(session, response)
         return response
 
     def _validate_input(self, state: _WorkflowState) -> dict[str, Any]:
@@ -124,7 +138,11 @@ class ResearchCoordinator:
 
     def _review_literature(self, state: _WorkflowState) -> dict[str, Any]:
         try:
-            review = self.reviewer.review(state["topic"], state["papers"])
+            review = self.reviewer.review(
+                state["topic"],
+                state["papers"],
+                background_context=state.get("background_context"),
+            )
         except Exception as exc:
             logger.warning("Literature review failed (%s).", type(exc).__name__)
             return {"status": "error", "error": str(exc)}
