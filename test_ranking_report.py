@@ -13,13 +13,17 @@ class TestRankingReport(unittest.TestCase):
             "average": {
                 "accuracy": 1.0,
                 "mrr": 1.0,
+                "hit_rate_at_3": 1.0,
+                "hit_rate_at_5": 1.0,
                 "details": [
                     {
                         "query": "How is machine learning used?",
                         "predicted_paper": "paper_1",
                         "relevant_papers": ["paper_1"],
                         "correct": True,
-                        "reciprocal_rank": 1.0
+                        "reciprocal_rank": 1.0,
+                        "hit_rate_at_3": 1.0,
+                        "hit_rate_at_5": 1.0
                     }
                 ]
             }
@@ -49,8 +53,12 @@ class TestRankingReport(unittest.TestCase):
                     "relevant_papers",
                     "correct",
                     "reciprocal_rank",
+                    "hit_rate_at_3",
+                    "hit_rate_at_5",
                     "accuracy",
-                    "mrr"
+                    "mrr",
+                    "overall_hit_rate_at_3",
+                    "overall_hit_rate_at_5"
                 ]
 
                 self.assertEqual(reader.fieldnames, expected_headers)
@@ -70,6 +78,10 @@ class TestRankingReport(unittest.TestCase):
             self.assertEqual(rows[0]["correct"], "True")
             self.assertEqual(rows[0]["accuracy"], "1.0")
             self.assertEqual(rows[0]["mrr"], "1.0")
+            self.assertEqual(rows[0]["hit_rate_at_3"], "1.0")
+            self.assertEqual(rows[0]["hit_rate_at_5"], "1.0")
+            self.assertEqual(rows[0]["overall_hit_rate_at_3"], "1.0")
+            self.assertEqual(rows[0]["overall_hit_rate_at_5"], "1.0")
 
 
 if __name__ == "__main__":

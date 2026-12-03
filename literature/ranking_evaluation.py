@@ -1,5 +1,6 @@
 """
-Evaluate different paper-level ranking strategies using Accuracy and MRR.
+Evaluate paper-level ranking strategies using Accuracy, MRR,
+and Hit Rate@K.
 """
 
 from literature.paper_ranker import group_papers, rank_papers
@@ -10,9 +11,21 @@ def calculate_reciprocal_rank(ranked_papers, relevant_papers):
     """Calculate reciprocal rank of the first relevant paper."""
 
     for rank, paper in enumerate(ranked_papers, start=1):
-
         if paper["paper_id"] in relevant_papers:
             return 1 / rank
+
+    return 0.0
+
+
+def calculate_hit_rate_at_k(ranked_papers, relevant_papers, k):
+    """Return 1 if a relevant paper appears in the top K results."""
+
+    if k < 1:
+        raise ValueError("K must be greater than zero")
+
+    for paper in ranked_papers[:k]:
+        if paper["paper_id"] in relevant_papers:
+            return 1.0
 
     return 0.0
 
@@ -26,6 +39,8 @@ def evaluate_ranking_strategies(evaluation_dataset, top_k=15):
             "correct": 0,
             "total": 0,
             "reciprocal_rank_sum": 0.0,
+            "hit_rate_at_3_sum": 0.0,
+            "hit_rate_at_5_sum": 0.0,
             "details": []
         }
         for strategy in strategies
@@ -54,31 +69,54 @@ def evaluate_ranking_strategies(evaluation_dataset, top_k=15):
                 ranked, relevant_papers
             )
 
-            results[strategy]["total"] += 1
-            results[strategy]["reciprocal_rank_sum"] += reciprocal_rank
+            hit_rate_at_3 = calculate_hit_rate_at_k(
+                ranked, relevant_papers, 3
+            )
+
+            hit_rate_at_5 = calculate_hit_rate_at_k(
+                ranked, relevant_papers, 5
+            )
+
+            metrics = results[strategy]
+
+            metrics["total"] += 1
+            metrics["reciprocal_rank_sum"] += reciprocal_rank
+            metrics["hit_rate_at_3_sum"] += hit_rate_at_3
+            metrics["hit_rate_at_5_sum"] += hit_rate_at_5
 
             if is_correct:
-                results[strategy]["correct"] += 1
+                metrics["correct"] += 1
 
-            results[strategy]["details"].append({
+            metrics["details"].append({
                 "query": query,
                 "predicted_paper": predicted_paper,
                 "relevant_papers": relevant_papers,
                 "correct": is_correct,
-                "reciprocal_rank": reciprocal_rank
+                "reciprocal_rank": reciprocal_rank,
+                "hit_rate_at_3": hit_rate_at_3,
+                "hit_rate_at_5": hit_rate_at_5
             })
 
     for strategy in strategies:
 
-        total = results[strategy]["total"]
-        correct = results[strategy]["correct"]
+        metrics = results[strategy]
+        total = metrics["total"]
 
-        results[strategy]["accuracy"] = (
-            correct / total if total else 0
+        metrics["accuracy"] = (
+            metrics["correct"] / total if total else 0
         )
 
-        results[strategy]["mrr"] = (
-            results[strategy]["reciprocal_rank_sum"] / total
+        metrics["mrr"] = (
+            metrics["reciprocal_rank_sum"] / total if total else 0
+        )
+
+        metrics["hit_rate_at_3"] = (
+            metrics["hit_rate_at_3_sum"] / total
+            if total else 0
+        )
+
+        metrics["hit_rate_at_5"] = (
+            metrics["hit_rate_at_5_sum"] / total
             if total else 0
         )
 

@@ -23,8 +23,12 @@ def export_ranking_report(results, output_path):
             "relevant_papers",
             "correct",
             "reciprocal_rank",
+            "hit_rate_at_3",
+            "hit_rate_at_5",
             "accuracy",
-            "mrr"
+            "mrr",
+            "overall_hit_rate_at_3",
+            "overall_hit_rate_at_5"
         ]
 
         writer = csv.DictWriter(csvfile, fieldnames=fieldnames)
@@ -43,8 +47,12 @@ def export_ranking_report(results, output_path):
                     ),
                     "correct": detail["correct"],
                     "reciprocal_rank": detail["reciprocal_rank"],
+                    "hit_rate_at_3": detail["hit_rate_at_3"],
+                    "hit_rate_at_5": detail["hit_rate_at_5"],
                     "accuracy": metrics["accuracy"],
-                    "mrr": metrics["mrr"]
+                    "mrr": metrics["mrr"],
+                    "overall_hit_rate_at_3": metrics["hit_rate_at_3"],
+                    "overall_hit_rate_at_5": metrics["hit_rate_at_5"]
                 })
 
 
@@ -54,13 +62,15 @@ def generate_ranking_report():
     results = evaluate_ranking_strategies(EVALUATION_DATASET)
 
     print("\nRANKING STRATEGY EVALUATION REPORT")
-    print("-" * 45)
+    print("-" * 50)
 
     for strategy, metrics in results.items():
 
         print(f"\nStrategy: {strategy}")
         print(f"Accuracy: {metrics['accuracy']:.2f}")
         print(f"MRR: {metrics['mrr']:.2f}")
+        print(f"Hit Rate@3: {metrics['hit_rate_at_3']:.2f}")
+        print(f"Hit Rate@5: {metrics['hit_rate_at_5']:.2f}")
 
     best_strategy = max(
         results,
