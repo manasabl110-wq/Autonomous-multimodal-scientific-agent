@@ -1,0 +1,8 @@
+﻿arxiv
+chromadb
+groq
+numpy
+pymupdf
+python-dotenv
+requests
+sentence-transformers

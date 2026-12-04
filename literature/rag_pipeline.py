@@ -43,7 +43,7 @@ db_client = chromadb.PersistentClient(
 )
 
 collection = db_client.get_collection(
-    name="research_papers"
+    name="research_papers_cosine"
 )
 
 
@@ -53,15 +53,24 @@ collection = db_client.get_collection(
 
 def retrieve_context(question):
 
+    if not isinstance(question, str) or not question.strip():
+        raise ValueError("Research question cannot be empty.")
+
+    total_records = collection.count()
+
+    if total_records == 0:
+        return [], []
+
     question_embedding = model.encode(question).tolist()
 
     results = collection.query(
         query_embeddings=[question_embedding],
-        n_results=5
+        n_results=min(5, total_records),
+        include=["documents", "metadatas"]
     )
 
-    documents = results["documents"][0]
-    metadatas = results["metadatas"][0]
+    documents = results["documents"][0] or []
+    metadatas = results["metadatas"][0] or []
 
     return documents, metadatas
 
@@ -105,11 +114,9 @@ Provide a clear, accurate and informative answer.
 
     print("\nGenerating answer using Groq AI...")
 
-
     try:
 
         response = client.chat.completions.create(
-
             model="openai/gpt-oss-120b",
 
             messages=[
@@ -135,11 +142,16 @@ Provide a clear, accurate and informative answer.
 
         print("\n========== SOURCE PAPERS ==========")
 
-        for index, metadata in enumerate(metadatas):
+        for index, metadata in enumerate(metadatas, start=1):
 
             paper_id = metadata.get("paper_id", "Unknown")
+            source_file = metadata.get("source_file", "Unknown")
+            chunk_number = metadata.get("chunk_number", "Unknown")
 
-            print(f"Result {index + 1}: {paper_id}")
+            print(f"\nResult {index}")
+            print("Paper ID:", paper_id)
+            print("Source:", source_file)
+            print("Chunk Number:", chunk_number)
 
     except Exception as error:
 
@@ -165,13 +177,11 @@ if __name__ == "__main__":
         if question.lower().strip() == "exit":
 
             print("RAG system closed.")
-
             break
 
         if not question.strip():
 
             print("Please enter a valid question.")
-
             continue
 
         try:

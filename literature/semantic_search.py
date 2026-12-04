@@ -20,7 +20,7 @@ client = chromadb.PersistentClient(
 )
 
 collection = client.get_collection(
-    name="research_papers"
+    name="research_papers_cosine"
 )
 
 
@@ -30,19 +30,31 @@ collection = client.get_collection(
 
 def search_research_papers(query, top_k=5):
 
+    if not isinstance(query, str) or not query.strip():
+        raise ValueError("Search query cannot be empty.")
+
+    if not isinstance(top_k, int) or top_k <= 0:
+        raise ValueError("top_k must be a positive integer.")
+
+    total_records = collection.count()
+
+    if total_records == 0:
+        print("No research papers found.")
+        return None
+
     print("\nSearching relevant research papers...")
 
     query_embedding = model.encode(query).tolist()
 
     results = collection.query(
         query_embeddings=[query_embedding],
-        n_results=top_k,
+        n_results=min(top_k, total_records),
         include=["documents", "metadatas", "distances"]
     )
 
-    documents = results["documents"][0]
-    metadatas = results["metadatas"][0]
-    distances = results["distances"][0]
+    documents = results["documents"][0] or []
+    metadatas = results["metadatas"][0] or []
+    distances = results["distances"][0] or []
 
     print("\n========== SEARCH RESULTS ==========")
 
@@ -51,13 +63,11 @@ def search_research_papers(query, top_k=5):
         metadata = metadatas[i]
 
         print(f"\nResult {i + 1}")
-
         print("Paper ID:", metadata.get("paper_id", "Unknown"))
-
+        print("Source:", metadata.get("source_file", "Unknown"))
         print("Distance Score:", round(distances[i], 4))
 
         print("\nResearch Content:")
-
         print(document[:1000])
 
         print("\n" + "-" * 60)
@@ -82,21 +92,15 @@ if __name__ == "__main__":
         )
 
         if query.lower().strip() == "exit":
-
             print("Search system closed.")
-
             break
 
         if not query.strip():
-
             print("Please enter a valid query.")
-
             continue
 
         try:
-
             search_research_papers(query)
 
         except Exception as error:
-
             print("Error:", error)
