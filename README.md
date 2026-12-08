@@ -1,304 +1,171 @@
-# Autonomous Multimodal Scientific Discovery Agent
+# AutoSciAgent – Autonomous Multimodal Scientific Discovery Agent
 
-An AI-powered research assistant that automates scientific discovery by retrieving research papers, reviewing literature, generating hypotheses, creating Python experiments, executing them in a secure sandbox, and evaluating results.
+AutoSciAgent automates the research loop: **topic → papers → literature summary → hypotheses →
+generated test code → validation → Docker sandbox execution → statistical evaluation → report → dashboard.**
 
-## Project Overview
+This repository currently contains the full **Member 3 – Code Generation and Execution** module
+(implemented and unit-tested logic) plus clearly marked placeholders for Members 1, 2 and 4.
 
-The Autonomous Multimodal Scientific Discovery Agent is designed to support researchers by automating important stages of scientific research.
+| Member | Area | Package |
+|---|---|---|
+| 1 | Literature Review and RAG | `autosci/literature/` (placeholder) |
+| 2 | AI Agents and Hypothesis Generation | `autosci/agents/` (placeholder) |
+| **3** | **Code Generation and Execution** | **`autosci/code_execution/` (implemented)** |
+| 4 | Evaluation, Dashboard and Integration | `autosci/evaluation/`, `autosci/dashboard/` (starter page) |
 
-The system follows this workflow:
+---
 
-1. Accept a scientific research topic.
-2. Retrieve relevant research papers.
-3. Extract and analyze scientific literature.
-4. Generate research hypotheses.
-5. Generate Python experiment code.
-6. Validate and execute code in a secure Docker sandbox.
-7. Evaluate experimental results.
-8. Generate a research report and dashboard.
+## Project structure
 
-## Main Features
-
-- Scientific paper retrieval using arXiv and PubMed.
-- PDF text extraction and literature analysis.
-- Retrieval-Augmented Generation (RAG).
-- AI-powered hypothesis generation.
-- Automated Python experiment code generation.
-- Python code validation.
-- Secure Docker-based experiment execution.
-- Experiment result evaluation.
-- Interactive Streamlit dashboard.
-- Automated research report generation.
-
-## Technology Stack
-
-| Component | Technology |
-|---|---|
-| Programming Language | Python 3.11 |
-| AI Model | Google Gemini API |
-| Agent Framework | LangGraph / LangChain |
-| Research Sources | arXiv / PubMed |
-| PDF Processing | PyMuPDF |
-| Embeddings | Sentence Transformers |
-| Vector Database | ChromaDB |
-| Machine Learning | Scikit-learn |
-| Code Execution | Docker |
-| Dashboard | Streamlit |
-| Visualization | Plotly |
-| Version Control | Git and GitHub |
-
-## Project Structure
-
-```text
+```
 AutoSciAgent/
-│
-├── .vscode/
-│   ├── settings.json
-│   ├── extensions.json
-│   ├── launch.json
-│   └── tasks.json
-│
 ├── autosci/
-│   ├── literature/
-│   ├── agents/
-│   ├── code_execution/
-│   ├── evaluation/
-│   └── dashboard/
-│
+│   ├── config.py                  # settings read from .env
+│   ├── models.py                  # shared data classes (the team "contract")
+│   ├── logger.py
+│   ├── code_execution/            # ★ MEMBER 3
+│   │   ├── prompts.py             #   Gemini prompt templates
+│   │   ├── code_generator.py      #   Gemini code generation (+ offline template)
+│   │   ├── code_validator.py      #   static AST safety checks
+│   │   ├── docker_sandbox.py      #   locked-down Docker execution
+│   │   ├── experiment_runner.py   #   generate → validate → run → self-repair loop
+│   │   └── error_handling.py      #   exceptions, error classification, LLM feedback
+│   ├── literature/  agents/  evaluation/   # other members
+│   └── dashboard/app.py           # Streamlit page to try Member 3's pipeline
+├── sandbox/
+│   ├── Dockerfile                 # non-root image with numpy/pandas/scipy/sklearn
+│   └── requirements.txt
 ├── scripts/
-│   ├── run_member3_demo.py
 │   ├── build_sandbox_image.py
-│   └── test_sandbox_security.py
-│
-├── tests/
-│
-├── data/
-│   └── .gitkeep
-│
-├── outputs/
-│   └── .gitkeep
-│
-├── .env.example
-├── .gitignore
-├── requirements.txt
-└── README.md
+│   ├── run_member3_demo.py
+│   └── test_sandbox_security.py   # proves the sandbox restrictions work
+├── tests/                         # unit tests (no Docker / API key needed)
+├── requirements.txt  .env.example  .gitignore  pytest.ini
 ```
 
-## Team Responsibilities
-
-| Member | Responsibility |
-|---|---|
-| Member 1 | Literature Review and RAG |
-| Member 2 | AI Agents and Hypothesis Generation |
-| Member 3 | Code Generation and Secure Execution |
-| Member 4 | Evaluation, Dashboard and Integration |
-
-### Member 1 – Literature Review and RAG
-
-- Retrieve scientific papers.
-- Extract text from PDF documents.
-- Split documents into chunks.
-- Generate embeddings.
-- Store and retrieve information using ChromaDB.
-
-### Member 2 – AI Agents
-
-- Integrate Google Gemini API.
-- Develop literature review agents.
-- Generate scientific hypotheses.
-- Coordinate agents using LangGraph.
-
-### Member 3 – Code Generation and Execution
-
-- Generate Python experiment scripts.
-- Validate generated Python code.
-- Execute experiments inside Docker containers.
-- Apply execution time and resource limits.
-- Handle execution errors.
-- Return experiment results to the evaluation module.
-
-### Member 4 – Evaluation and Dashboard
-
-- Evaluate experiment results.
-- Perform statistical analysis.
-- Generate visualizations.
-- Develop the Streamlit dashboard.
-- Integrate project modules.
-
-## Requirements
-
-- Python 3.11
-- Visual Studio Code
-- Git
-- Docker Desktop
-- Google Gemini API key (for AI-powered features)
-
-## Installation
-
-### 1. Clone the repository
+## Setup
 
 ```bash
-git clone YOUR_GITHUB_REPOSITORY_URL
-cd AutoSciAgent
-```
-
-Replace `YOUR_GITHUB_REPOSITORY_URL` with your actual GitHub repository URL.
-
-### 2. Create a virtual environment
-
-```bash
+# 1. Python 3.11 virtual environment
 python -m venv .venv
-```
-
-### 3. Activate the environment
-
-**Windows PowerShell:**
-
-```powershell
-.\.venv\Scripts\Activate.ps1
-```
-
-**Linux/macOS:**
-
-```bash
-source .venv/bin/activate
-```
-
-### 4. Install dependencies
-
-```bash
-python -m pip install --upgrade pip
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-```
 
-### 5. Configure environment variables
+# 2. Configuration
+cp .env.example .env               # Windows: copy .env.example .env
+#    then put your Gemini key in .env  (GOOGLE_API_KEY=...)
 
-Copy `.env.example` to `.env`.
-
-Add your Gemini API key:
-
-```env
-GEMINI_API_KEY=your_gemini_api_key_here
-```
-
-Never upload `.env` to GitHub.
-
-### 6. Install and start Docker Desktop
-
-Install Docker Desktop and make sure it is running.
-
-Verify the installation:
-
-```bash
-docker --version
-docker run hello-world
-```
-
-## Open in VS Code
-
-Open the project folder:
-
-```bash
-code .
-```
-
-1. Install the recommended VS Code extensions.
-2. Select the Python interpreter from `.venv`.
-3. Confirm that dependencies are installed.
-4. Open the integrated terminal.
-5. Build the sandbox Docker image.
-6. Run the offline demo before using Gemini.
-
-On Windows, the virtual environment interpreter is:
-
-```text
-.venv\Scripts\python.exe
-```
-
-## Try It
-
-### Run the Member 3 offline demo
-
-No Gemini API key is required:
-
-```bash
-python scripts/run_member3_demo.py --offline
-```
-
-### Run the Gemini-powered demo
-
-```bash
-python scripts/run_member3_demo.py --hypothesis "Drug A lowers blood pressure more than placebo."
-```
-
-### Build the Docker sandbox image
-
-```bash
+# 3. Build the sandbox image (Docker must be running)
 python scripts/build_sandbox_image.py
 ```
 
-### Run sandbox security tests
+## Try it
 
 ```bash
+# No API key needed - uses a fixed t-test template, but still runs in Docker
+python scripts/run_member3_demo.py --offline
+
+# Real pipeline with Gemini
+python scripts/run_member3_demo.py --hypothesis "Drug A lowers blood pressure more than placebo."
+
+# Streamlit test page
+streamlit run autosci/dashboard/app.py
+
+# Unit tests (fast, no Docker)
+pytest
+
+# Prove the sandbox is locked down (needs Docker)
 python scripts/test_sandbox_security.py
 ```
 
-### Run all tests
+Use it from code (e.g. from Member 2's LangGraph node):
 
-```bash
-python -m pytest -v
+```python
+from autosci.code_execution import ExperimentRunner
+from autosci.models import Hypothesis
+
+runner = ExperimentRunner()
+record = runner.run_hypothesis(Hypothesis(id="H1", statement="A > B", variables=["A", "B"]))
+print(record.status, record.final_results)
 ```
 
-### Start the Streamlit dashboard
+## How Member 3's pipeline works
 
-```bash
-python -m streamlit run autosci/dashboard/app.py
+```
+Hypothesis ──► CodeGenerator (Gemini) ──► CodeValidator (AST) ──► DockerSandbox ──► ExecutionResult
+                    ▲                          │ rejected                │ failed
+                    └──── error feedback ◄─────┴─────────────────────────┘   (max 3 attempts)
 ```
 
-## VS Code Shortcuts
+1. **Generate** – Gemini writes one script that simulates suitable data and runs a statistical test.
+2. **Validate** – the script is parsed (never run) and rejected if it imports non-allowed modules,
+   uses `eval/exec/open/getattr…`, calls file/network helpers (`read_csv`, `np.load`, `savefig`…),
+   touches `__dunder__` internals, or lacks the result line.
+3. **Execute** – only validated code reaches Docker.
+4. **Self-repair** – validation errors, crashes, timeouts and out-of-memory kills are turned into
+   short feedback messages and sent back to Gemini for a corrected script.
+   Docker/infrastructure failures are **not** retried (the experiment is marked `aborted`).
 
-| Action | How to access |
+## Security model
+
+Validation is a *first* line of defence; **Docker is the real boundary**. Static checks can never be
+perfect, so generated code is never run on the host.
+
+| Protection | How it is enforced (`docker_sandbox.py`) |
 |---|---|
-| Run offline demo | F5 → Member 3 demo (offline) |
-| Run Gemini demo | F5 → Member 3 demo (Gemini) |
-| Build sandbox image | Terminal → Run Task |
-| Run security probes | F5 → Sandbox security probes |
-| Run tests | Testing sidebar or pytest launch configuration |
-| Start dashboard | F5 → Streamlit dashboard |
+| No network | `network_disabled=True`, `network_mode="none"` |
+| Non-root | `user="1000:1000"` (also set in the Dockerfile) |
+| Resource limits | `mem_limit` + `memswap_limit` (no swap), `nano_cpus`, `pids_limit` |
+| Timeout | `container.wait(timeout=…)` then `kill()` |
+| Read-only filesystem | `read_only=True`; only `/tmp` is writable (size-limited tmpfs, `noexec`) |
+| No privileges | `cap_drop=["ALL"]`, `no-new-privileges` |
+| No host access | script is copied in via the Docker API; **no host folders are mounted** |
+| Output flood | log size capped (1 MB) and output truncated |
+| Cleanup | container is always removed (`finally`) |
 
-## Security
+Limits are configurable in `.env` (`SANDBOX_TIMEOUT_SECONDS`, `SANDBOX_MEMORY_LIMIT`, …).
 
-Generated Python code must never be executed directly on the host machine.
+## Integration contract
 
-The Docker sandbox should use appropriate security restrictions, including:
+**Input (from Member 2)** – `autosci.models.Hypothesis`:
+`id, statement, rationale, variables, expected_outcome, test_plan`
+(use `Hypothesis.from_dict(d)` to build one from a dict).
 
-- Network access disabled.
-- Non-root execution.
-- CPU and memory limits.
-- Execution timeouts.
-- Restricted filesystem access.
-- No privileged container mode.
+**Output (to Member 4)** – `ExperimentRecord` (`record.to_dict()`, also saved to
+`outputs/experiments/<hypothesis_id>/record.json` together with every `attempt_N.py`):
 
-Code validation alone does not guarantee that generated code is safe. Sandbox security tests should be performed before executing generated experiments.
+```json
+{
+  "status": "success | validation_failed | execution_failed | aborted",
+  "final_results": {
+    "hypothesis_id": "H1",
+    "test_name": "Welch two-sample t-test",
+    "statistic": 3.2, "p_value": 0.001, "effect_size": 0.31, "sample_size": 400,
+    "supports_hypothesis": true,
+    "metrics": {"control_mean": 50.1, "treatment_mean": 53.0},
+    "summary": "One-sentence conclusion."
+  },
+  "attempts": [{"attempt": 1, "code": "...", "validation": {...}, "execution": {...}}]
+}
+```
 
-## GitHub Workflow
+`final_results` is `null` unless `status == "success"`.
 
-The project uses GitHub for collaborative development.
+## Design notes and limitations
 
-Recommended branches:
+* Experiments use **synthetic data generated inside the script** (no network, no files). To test on
+  real data, pass a small inline dataset through the `dataset_hint` argument, or extend the sandbox
+  to receive a data file via `put_archive` (do not mount host folders).
+* Results come back through stdout (one JSON line). Plots/files are not exported; add a
+  `get_archive` step on a writable volume if Member 4 needs images.
+* Allowed libraries are listed in `code_validator.ALLOWED_MODULES` **and** installed in
+  `sandbox/requirements.txt` – change both together.
 
-- `main`
-- `literature-module`
-- `agent-module`
-- `execution-module`
-- `dashboard-module`
+## Troubleshooting
 
-Each team member should work on their assigned branch, commit changes regularly, and submit a pull request for review before merging into `main`.
-
-## Expected Outcome
-
-The final system aims to provide an automated scientific discovery workflow that reduces manual research effort and helps researchers explore, test, and evaluate scientific hypotheses.
-
-## Disclaimer
-
-This project is intended for research and educational purposes. AI-generated hypotheses, code, and experimental results require independent validation by researchers.
+| Message | Fix |
+|---|---|
+| `Cannot reach Docker` | Start Docker Desktop / the docker service |
+| `Sandbox image … not found` | `python scripts/build_sandbox_image.py` |
+| `GOOGLE_API_KEY is not set` | Fill in `.env`, or use `--offline` |
+| `PermissionError` on Docker socket (Linux) | Add your user to the `docker` group, then re-login |
