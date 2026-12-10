@@ -19,3 +19,8 @@ data/*
 .DS_Store
 .idea/
 .vscode/
+
+# Local integration backups and duplicate copies
+AutoSciAgent/
+autosci_backup_before_integration/
+AutoSciAgent (2).zip
