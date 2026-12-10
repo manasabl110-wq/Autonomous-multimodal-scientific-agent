@@ -10,6 +10,7 @@ import sys
 from datetime import datetime
 from pathlib import Path
 from typing import Any
+from autosci.dashboard.research_tab import render_research_tab
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 if str(PROJECT_ROOT) not in sys.path:
@@ -63,8 +64,8 @@ with st.sidebar:
     st.caption(f"Configured attempts: {settings.max_code_attempts}")
     st.caption(f"Sandbox timeout: {settings.sandbox_timeout_seconds}s")
 
-tab_overview, tab_runner, tab_history, tab_evaluation, tab_reports = st.tabs(
-    ["Overview", "Experiment Runner", "History", "Evaluation", "Reports"]
+tab_overview, tab_runner, tab_history, tab_evaluation, tab_reports, tab_research = st.tabs(
+    ["Overview", "Experiment Runner", "History", "Evaluation", "Reports", "Research Discovery"]
 )
 
 # ------------------------------ Overview -----------------------------------
@@ -353,3 +354,5 @@ with tab_reports:
         )
         with st.expander("Preview detailed report"):
             st.markdown(report_text)
+with tab_research:
+    render_research_tab(settings)
